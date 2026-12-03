@@ -28,6 +28,8 @@ unsigned short xRead = 0;
 unsigned short yRead = 0;
 
 
+volatile short stepSize1 = 0, stepSize2 = 0, stepSize3 = 0;
+
 void ReadAndMap() {
   // this function reads the inputs and makes the 
   // corresponding changes to local variables.
@@ -87,7 +89,7 @@ void ReadAndMap() {
 
 unsigned char* LUT = triangleLUT;
 unsigned short count1, count2, count3 = 0;
-volatile short stepSize1 = 0, stepSize2 = 0, stepSize3 = 0;
+
 unsigned char signal = 0;
 unsigned short i = 4000; // 4000 ticks at a rate of 25us per tick
                          // gives a 100ms period
