@@ -2,7 +2,7 @@
 
 // LOOKUP TABLE GENERATOR:
 // https://deepbluembedded.com/sine-lookup-table-generator-calculator/
-const unsigned char sineLUT[] = {
+unsigned char sineLUT[] = {
 128, 131, 134, 137, 140, 143, 146, 149, 152, 155, 158, 162, 165, 167, 170,
 173, 176, 179, 182, 185, 188, 190, 193, 196, 198, 201, 203, 206, 208, 211,
 213, 215, 218, 220, 222, 224, 226, 228, 230, 232, 234, 235, 237, 238, 240,
@@ -22,7 +22,7 @@ const unsigned char sineLUT[] = {
 79, 82, 85, 88, 90, 93, 97, 100, 103, 106, 109, 112, 115, 118, 121,
 124};
 
-const unsigned char triangleLUT[] = {
+unsigned char triangleLUT[] = {
   0,   2,   4,   6,   8,  10,  12,  14,  16,  18,  20,  22,  24,  26,  28,  30,
   32,  34,  36,  38,  40,  42,  44,  46,  48,  50,  52,  54,  56,  58,  60,  62,
   64,  66,  68,  70,  72,  74,  76,  78,  80,  82,  84,  86,  88,  90,  92,  94,
