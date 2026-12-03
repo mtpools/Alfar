@@ -41,7 +41,15 @@ unsigned char triangleLUT[] = {
   32,  30,  28,  26,  24,  22,  20,  18,  16,  14,  12,  10,   8,   6,   4,   2
 };
 
-const unsigned char tuningWordOneLUT[] = {};
-const unsigned char tuningWordTwoLUT[] = {};
-const unsigned char tuningWordThreeLUT[] = {};
-const unsigned char tuningWordFourLUT[] = {};
+const unsigned char tuningWordOneLUT[] = {
+  540, 540, 481, 510, 481, 481, 540, 539, 540
+};
+const unsigned char tuningWordTwoLUT[] = {
+  642, 721, 601, 606, 643, 606, 642, 642, 721
+};
+const unsigned char tuningWordThreeLUT[] = {
+  809, 857, 809, 721, 809, 721, 857, 809, 857
+};
+const unsigned char tuningWordFourLUT[] = {
+  0,0 ,0, 809, 0, 0, 0, 857, 0
+};
