@@ -2,6 +2,7 @@
 #include "timerISRfaster.h" 
 #include "periph.h"
 #include "lookUps.h"
+#include "usart.h"
 
  typedef struct task{
    // Tasks should have members that include: state, period,
@@ -180,13 +181,28 @@ void buttonTick() {
   }
 }
 
+void uartSend() {
+
+  static unsigned char i = 0;
+
+  if (USART_IsSendReady()) {
+    UDR0 = i;
+    ++i;
+  }
+
+
+}
+
 
 unsigned char* LUT = triangleLUT;
 unsigned short count1, count2, count3, count4 = 0;
 unsigned char signal = 0;
 unsigned short i = 4000; // 4000 ticks at a rate of 25us per tick
                          // gives a 100ms period
+unsigned short j = 20000;
 
+
+// I am going to have to use the task schedular for my final project eventually
 
 void TimerISR() {
   PORTB |= (1 << PB3); // instructions start 
@@ -219,12 +235,16 @@ void TimerISR() {
   ///////////////////////////////////////////////////////////////// 
 
 
-    if (i >= 4000) {
+    if (i >= 4000) { // gotta adjust this since I changed sample frequency
       ReadAndMap();
       buttonTick();
       i = 0;
     }
     i++;
+
+    if (j >= 20000) {
+      uartSend();
+    }
 
   PORTB &= ~(1 << PB3); // instructions end
 }
@@ -247,8 +267,9 @@ button_state = s0;
 
 initPorts();
 ADC_init();
+initUSART();
 
-TimerSet(1); // tick every 25us??
+TimerSet(1); // tick every 50us
 TimerOn();
 
 while(1) {}

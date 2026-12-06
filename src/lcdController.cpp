@@ -1,4 +1,5 @@
 #include <avr/io.h>
+#include "usart.h"
 
 /*
 Script for the Elegoo Nano that drives the LCD display, 
@@ -36,6 +37,8 @@ char upperLeftTxt[] = "Hey Big Allan!\0";
 char upperRightTxt[] = "Great Fun :D\0";
 char bottomRightTxt[] = "WOOW :O\0";
 char bottomLeftTxt[] = "I love CS/120B\0";
+
+unsigned char recievedData = 0;
 
 int LCD_Tick(int state) {
 
@@ -84,36 +87,54 @@ int LCD_Tick(int state) {
     switch(state) {
         case UL : 
             lcd_goto_xy(0,0);
-            lcd_write_str(upperLeftTxt); 
+            //lcd_write_str(upperLeftTxt); 
+            
             break;
         case UR :
             lcd_goto_xy(0,3);
-            lcd_write_str(upperRightTxt);
+            //lcd_write_str(upperRightTxt);
+            lcd_write_character(recievedData);
             break;
         case BR : 
             lcd_goto_xy(1,8);
-            lcd_write_str(bottomRightTxt);
+            //lcd_write_str(bottomRightTxt);
+            lcd_write_character(recievedData);
             break;
         case BL : 
             lcd_goto_xy(1,0);
-            lcd_write_str(bottomLeftTxt);
+            //lcd_write_str(bottomLeftTxt);
+            lcd_write_character(recievedData);
             break;
     }
 
     return state;
 }
+enum uartGetStates {s0};
+int uartGET(int state) {
+    if (USART_HasReceived()) {
+        recievedData = UDR0;
+        }    
+
+    return state;
+}
+
 
 
 //_____________________________________________________
 /////////////////////// MAIN //////////////////////////
 
-const char NUM_TASKS = 1;
-task tasks[1] = {
+const char NUM_TASKS = 2;
+task tasks[] = {
     {
         .state = LCD_start,
-        .period  = 500,
-        .elapsedTime = 500,
+        .period  = 1000,
+        .elapsedTime = 1000,
         .TickFct  = &LCD_Tick,
+    }, {
+        .state = s0,
+        .period = 1000,
+        .elapsedTime = 1000,
+        .TickFct = &uartGET
     }
 };
 
@@ -146,6 +167,7 @@ int main(void) {
     TimerOn();
 
     lcd_init();
+    initUSART();
 
     while(1) {}
 }
