@@ -189,7 +189,7 @@ unsigned short i = 4000; // 4000 ticks at a rate of 25us per tick
 
 
 void TimerISR() {
-  PORTB |= (1 << PB5); // instructions start 
+  PORTB |= (1 << PB3); // instructions start 
 
   /////////////////////////////////////////////////////////////////
   // Direct Digital Sythesis: Every Tick //////////////////////////
@@ -226,7 +226,7 @@ void TimerISR() {
     }
     i++;
 
-  PORTB &= ~(1 << PB5); // instructions end
+  PORTB &= ~(1 << PB3); // instructions end
 }
 
 void initPorts() {

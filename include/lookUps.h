@@ -42,15 +42,15 @@ unsigned char triangleLUT[] = {
 };
 
 const unsigned short tuningWordOneLUT[] = {
-  541, 482, 482, 541, 482, 429, 482, 541, 510
+  1081, 963, 963, 1081, 963, 858, 963, 1081, 1020
 };
 const unsigned short tuningWordTwoLUT[] = {
-  643, 643, 607, 643, 607, 541, 643, 607, 607
+  1285, 1285, 1213, 1285, 1213, 1081, 1285, 1213, 1213
 };
 const unsigned short tuningWordThreeLUT[] = {
-  810, 721, 721, 810, 721, 643, 721, 721, 721
+  1619, 1442, 1442, 1619, 1442, 1285, 1442, 1442, 1442
 };
 const unsigned short tuningWordFourLUT[] = {
-  963, 963, 963, 1213, 810, 810, 810, 810, 810
+  1925, 1925, 1925, 2425, 1619, 1619, 1619, 1619, 1619
 };
 

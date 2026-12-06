@@ -33,9 +33,9 @@ void TimerOn() {
 					// 00001010: 0x0A
 					// SO, 16 MHz clock or 16,000,000 /8 = 2,000,000 ticks/s
 					// Thus, TCNT1 register will count at 2,000,000 ticks/
-	OCR1A = 49;
-					// SO, 16 MHz clock or 16,000,000 /8 = 2,000,000 ticks/s
-					// Thus, TCNT1 register will count at 2,000,000 ticks/
+	OCR1A = 99;
+					// Timer interrupt will be generated when TCNT1==OCR1A
+					// We want a 1 ms tick. 0.001 s * 250,000 ticks/s = 250
 
 	TIMSK1 	= 0x02; // bit1: OCIE1A -- enables compare match interrupt
 
