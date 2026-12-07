@@ -8,7 +8,6 @@ with data from Alfar sent over UART.
 
 */
 
-#include <avr/io.h>
 #include "timerISR.h"
 #include "periph.h"
 #include "LCD.h"
@@ -88,7 +87,8 @@ int LCD_Tick(int state) {
         case UL : 
             lcd_goto_xy(0,0);
             //lcd_write_str(upperLeftTxt); 
-            
+            lcd_write_character(recievedData);
+
             break;
         case UR :
             lcd_goto_xy(0,3);
