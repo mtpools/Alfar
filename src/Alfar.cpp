@@ -26,8 +26,8 @@ unsigned char GCD_PERIOD = 1;
 uint8_t low, high; // for ADC_read
 unsigned short xRead = 0, yRead = 0;
 unsigned stepSize1 = 0, stepSize2 = 0, stepSize3 = 0, stepSize4 = 0;
-enum RM_States {rm};
-int rmTick(int state);
+enum JOYSTICK_STATES {rm};
+int joystickTick(int state);
 
 #define BUTTON (PINC & 0x08)
 unsigned char enable = 0;
@@ -40,12 +40,24 @@ unsigned char signal = 0;
 enum DDS_STATES {dds};
 int ddsTick(int state);
 
+#define SELECT1 (PINC & 0x01)
+#define SELECT2 (PINC & 0x02) 
+#define SELECT3 (PINC & 0x04)
+unsigned char offset = 0; // +0 for first set of chords. +9 for second etc.
+enum SET_SELECT_STATES {set1, set2, set3};
+int setSelectTick(int state);
+
 enum UART_SEND_STATES {send};
 int uartSend(int state); 
 
-const unsigned char NUM_TASKS = 4;
+const unsigned char NUM_TASKS = 5;
 task tasks[NUM_TASKS] = {
   {
+    .state = set1,
+    .period = 4000,
+    .elapsedTime = 4000,
+    .TickFct = & setSelectTick
+  },{
     .state = dds,
     .period = 1,
     .elapsedTime = 1,
@@ -54,7 +66,7 @@ task tasks[NUM_TASKS] = {
     .state = rm,
     .period = 4000,
     .elapsedTime = 4000,
-    .TickFct = &rmTick
+    .TickFct = &joystickTick
   },{
     .state = s0,
     .period = 4000,
@@ -83,7 +95,7 @@ void TimerISR() {
 }
 
 void initPorts() {
-  DDRB = 0xFF; // all outputs
+  DDRB = 0xFF; // all outputs, will have to changed when I add LUT mux
   PORTB = 0x00;
 
   DDRC = 0x00; // all inputs
@@ -106,7 +118,7 @@ TimerOn();
 while(1) {}
 }
 
-int ddsTick(int state) {
+int ddsTick(int state) { //direct digital synthesis
   count1 += stepSize1;  
   count2 += stepSize2;
   count3 += stepSize3;
@@ -132,7 +144,7 @@ int ddsTick(int state) {
   return state;
 }
 
-int rmTick(int state) {
+int joystickTick(int state) {
   // this function reads the inputs and makes the 
   // corresponding changes to local variables.
   // All done in one function in order to reduce
@@ -177,63 +189,114 @@ int rmTick(int state) {
 
   if (yRead >= 682) {
     if (xRead >= 682) {
-      stepSize1 = tuningWordOneLUT[1];
-      stepSize2 = tuningWordTwoLUT[1];
-      stepSize3 = tuningWordThreeLUT[1];
-      stepSize4 = tuningWordFourLUT[1];
+      stepSize1 = tuningWordOneLUT[1 + offset];
+      stepSize2 = tuningWordTwoLUT[1+ offset];
+      stepSize3 = tuningWordThreeLUT[1+ offset];
+      stepSize4 = tuningWordFourLUT[1+ offset];
     }
     else if (682 > xRead && xRead >= 341) {
-      stepSize1 = tuningWordOneLUT[2];
-      stepSize2 = tuningWordTwoLUT[2];
-      stepSize3 = tuningWordThreeLUT[2];
-      stepSize4 = tuningWordFourLUT[2];
+      stepSize1 = tuningWordOneLUT[2+ offset];
+      stepSize2 = tuningWordTwoLUT[2+ offset];
+      stepSize3 = tuningWordThreeLUT[2+ offset];
+      stepSize4 = tuningWordFourLUT[2+ offset];
     } 
     else if (341 > xRead){
-      stepSize1 = tuningWordOneLUT[3];
-      stepSize2 = tuningWordTwoLUT[3];
-      stepSize3 = tuningWordThreeLUT[3];
-      stepSize4 = tuningWordFourLUT[3];
+      stepSize1 = tuningWordOneLUT[3+ offset];
+      stepSize2 = tuningWordTwoLUT[3+ offset];
+      stepSize3 = tuningWordThreeLUT[3+ offset];
+      stepSize4 = tuningWordFourLUT[3+ offset];
     } 
   }
   else if (682 > yRead && yRead >= 341) {
     if (xRead >= 682) {
-      stepSize1 = tuningWordOneLUT[8];
-      stepSize2 = tuningWordTwoLUT[8];
-      stepSize3 = tuningWordThreeLUT[8];
-      stepSize4 = tuningWordFourLUT[8];
+      stepSize1 = tuningWordOneLUT[8+ offset];
+      stepSize2 = tuningWordTwoLUT[8+ offset];
+      stepSize3 = tuningWordThreeLUT[8+ offset];
+      stepSize4 = tuningWordFourLUT[8+ offset];
     }
     else if (682 > xRead && xRead >= 341) {
-      stepSize1 = tuningWordOneLUT[0];
-      stepSize2 = tuningWordTwoLUT[0];
-      stepSize3 = tuningWordThreeLUT[0];
-      stepSize4 = tuningWordFourLUT[0];
+      stepSize1 = tuningWordOneLUT[0+ offset];
+      stepSize2 = tuningWordTwoLUT[0+ offset];
+      stepSize3 = tuningWordThreeLUT[0+ offset];
+      stepSize4 = tuningWordFourLUT[0+ offset];
     } 
     else if (341 > xRead){
-      stepSize1 = tuningWordOneLUT[4];
-      stepSize2 = tuningWordTwoLUT[4];
-      stepSize3 = tuningWordThreeLUT[4];
-      stepSize4 = tuningWordFourLUT[4];
+      stepSize1 = tuningWordOneLUT[4+ offset];
+      stepSize2 = tuningWordTwoLUT[4+ offset];
+      stepSize3 = tuningWordThreeLUT[4+ offset];
+      stepSize4 = tuningWordFourLUT[4+ offset];
     }
   } 
   else if (341 > yRead){
     if (xRead >= 682) {
-      stepSize1 = tuningWordOneLUT[7];
-      stepSize2 = tuningWordTwoLUT[7];
-      stepSize3 = tuningWordThreeLUT[7];
-      stepSize4 = tuningWordFourLUT[7];
+      stepSize1 = tuningWordOneLUT[7+ offset];
+      stepSize2 = tuningWordTwoLUT[7+ offset];
+      stepSize3 = tuningWordThreeLUT[7+ offset];
+      stepSize4 = tuningWordFourLUT[7+ offset];
     }
     else if (682 > xRead && xRead >= 341) {
-      stepSize1 = tuningWordOneLUT[6];
-      stepSize2 = tuningWordTwoLUT[6];
-      stepSize3 = tuningWordThreeLUT[6];
-      stepSize4 = tuningWordFourLUT[6];
+      stepSize1 = tuningWordOneLUT[6+ offset];
+      stepSize2 = tuningWordTwoLUT[6+ offset];
+      stepSize3 = tuningWordThreeLUT[6+ offset];
+      stepSize4 = tuningWordFourLUT[6+ offset];
     } 
     else if (341 > xRead){
-      stepSize1 = tuningWordOneLUT[5];
-      stepSize2 = tuningWordTwoLUT[5];
-      stepSize3 = tuningWordThreeLUT[5];
-      stepSize4 = tuningWordFourLUT[5];
+      stepSize1 = tuningWordOneLUT[5+ offset];
+      stepSize2 = tuningWordTwoLUT[5+ offset];
+      stepSize3 = tuningWordThreeLUT[5+ offset];
+      stepSize4 = tuningWordFourLUT[5+ offset];
     }
+  }
+
+  return state;
+}
+
+int setSelectTick(int state) {
+
+  // State transitions (only switch when a single select line is active)
+  switch (state) {
+    case set1:
+      if (!SELECT1 && SELECT2 && !SELECT3) {
+        state = set2;
+      } else if (!SELECT1 && !SELECT2 && SELECT3) {
+        state = set3;
+      }
+      break;
+
+    case set2:
+      if (SELECT1 && !SELECT2 && !SELECT3) {
+        state = set1;
+      } else if (!SELECT1 && !SELECT2 && SELECT3) {
+        state = set3;
+      }
+      break;
+
+    case set3:
+      if (SELECT1 && !SELECT2 && !SELECT3) {
+        state = set1;
+      } else if (!SELECT1 && SELECT2 && !SELECT3) {
+        state = set2;
+      }
+      break;
+
+    default:
+      state = set1;
+      break;
+  }
+
+  // State actions
+  switch (state) {
+    case set1:
+      offset = 0;
+      break;
+    case set2:
+      offset = 9;
+      break;
+    case set3:
+      offset = 18;
+      break;
+    default:
+      break;
   }
 
   return state;
