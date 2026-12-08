@@ -34,7 +34,7 @@ unsigned char enable = 0;
 enum BUTTON_STATES {s0, s1, s2, s3};
 int buttonTick(int state);
 
-unsigned char* LUT = triangleLUT;
+unsigned char* LUT = pdSawLUT;
 unsigned short count1, count2, count3, count4 = 0;
 unsigned char signal = 0;
 enum DDS_STATES {dds};
