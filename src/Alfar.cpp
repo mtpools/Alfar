@@ -41,12 +41,12 @@ unsigned char* LUT = triangleLUT;
 enum MUX_STATES {mux}; 
 int lookUpMUX(int state);
 
-#define MODE_BUTTON (PINB & 0x20)
+#define MODE_BUTTON (PINB & 0x08)
 unsigned char sequencerEnable = 0;
 enum MODES {chord, arpeggio}; // not used
 int modeSelectTick(int state);
 
-unsigned short duration = 0; // value comes from other microcontroler
+unsigned short duration = 500; // value comes from other microcontroler
 enum BEATS {beat1, beat2, beat3, beat4} beat;
 int sequencerTick(int state);
 
@@ -66,7 +66,7 @@ int setSelectTick(int state);
 enum UART_STATES {send};
 int uartTick(int state); 
 
-const unsigned char NUM_TASKS = 6;
+const unsigned char NUM_TASKS = 8;
 task tasks[NUM_TASKS] = {
   {
     .state = set1,
@@ -75,9 +75,19 @@ task tasks[NUM_TASKS] = {
     .TickFct = & setSelectTick
   },{
     .state = mux,
-    .period = 4000,
-    .elapsedTime = 4000,
+    .period = 2000,
+    .elapsedTime = 2000,
     .TickFct = &lookUpMUX
+  },{
+    .state = s0,
+    .period = 2000,
+    .elapsedTime = 2000,
+    .TickFct = &modeSelectTick
+  },{
+    .state = beat1,
+    .period = 20,
+    .elapsedTime = 20,
+    .TickFct = &sequencerTick,
   },{
     .state = ddsOff,
     .period = 1,
@@ -90,13 +100,13 @@ task tasks[NUM_TASKS] = {
     .TickFct = &joystickTick
   },{
     .state = s0,
-    .period = 4000,
-    .elapsedTime = 4000,
+    .period = 2000,
+    .elapsedTime = 2000,
     .TickFct = &JoyStickButtonTIck
   },{
     .state = send,
-    .period = 4000,
-    .elapsedTime = 4000,
+    .period = 2000,
+    .elapsedTime = 2000,
     .TickFct = &uartTick
   }
 };
@@ -116,8 +126,8 @@ void TimerISR() {
 }
 
 void initPorts() {
-  DDRB = 0x0F; // all outputs, will have to changed when I add LUT mux
-  PORTB = 0xF0;
+  DDRB = 0x07; // all outputs, will have to changed when I add LUT mux
+  PORTB = 0xF8;
 
   DDRC = 0x00; // all inputs
   PORTC = 0xFF;
@@ -185,7 +195,7 @@ return state;
 
 int sequencerTick(int state) {
 
-  static unsigned char i = 0;
+  static unsigned short i = 0;
 
   switch(state) { // state transitions
     case beat1:
@@ -215,7 +225,7 @@ int sequencerTick(int state) {
         state = beat3;
         beat = beat3;
         i = 0;
-      }
+      } break;
     case beat3:
       if (!sequencerEnable) {
         state = beat1;
@@ -229,7 +239,7 @@ int sequencerTick(int state) {
         state = beat4;
         beat = beat4;
         i = 0;
-       }
+       } break;
     case beat4:
       if (!sequencerEnable) {
         state = beat1;
@@ -243,7 +253,7 @@ int sequencerTick(int state) {
         state = beat1;
         beat = beat1;
         i = 0;
-      }
+      } break;
   }
 
   switch(state) { // state actions
@@ -393,10 +403,13 @@ int joystickTick(int state) {
     }
   }
 
-  stepSize1 = tuningWordOneLUT[index + offset];
-  stepSize2 = tuningWordTwoLUT[index + offset];
-  stepSize3 = tuningWordThreeLUT[index + offset];
-  stepSize4 = tuningWordFourLUT[index + offset];
+  if (beat == beat1) {
+    stepSize1 = tuningWordOneLUT[index + offset];
+    stepSize2 = tuningWordTwoLUT[index + offset];
+    stepSize3 = tuningWordThreeLUT[index + offset];
+    stepSize4 = tuningWordFourLUT[index + offset];
+  }
+
 
   return state;
 }
@@ -530,13 +543,9 @@ int uartTick(int state) {
   }
 
   if (USART_HasReceived()) {
-        duration = UDR0;
+        duration = (unsigned short) UDR0 * 80;
     }   
 
-    duration = duration * 80; // sequencer has 1 ms period, so
-                              // if duration is max 255, but we want the 
-                              // sequencer to be able to hold notes up to
-                              // ~ one second
 
   return state;
 }

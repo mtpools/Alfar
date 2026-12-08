@@ -76,18 +76,16 @@ int uartTick(int state) {
         packet = UDR0;
         }    
 
-        chordIndex = packet & 0x1F;
-        waveformIndex = (packet & 0x60) >> 5;
-        enable = (packet & 0x80);
+    chordIndex = packet & 0x1F;
+    waveformIndex = (packet & 0x60) >> 5;
+    enable = (packet & 0x80);
 
     // analog_read()
     ADMUX  = (ADMUX & 0xF8) | (CHANNEL_6 & 7);
     ADCSRA |= 1 << ADSC ;
     while((ADCSRA >> ADSC)&0x01){}
 
-    low  = ADCL;
     high = ADCH;
-
     duration = high; // we only want the top 8
     
     if (USART_IsSendReady()) {
