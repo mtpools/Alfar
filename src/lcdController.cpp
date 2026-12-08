@@ -26,94 +26,53 @@ with data from Alfar sent over UART.
 //_____________________________________________________
 /////////////// Global Variables & Macros /////////////
 
-const unsigned short GCD_PERIOD = 500;
+const unsigned short GCD_PERIOD = 100;
 
 //_____________________________________________________
 //////////////////// TICK FUNCTIONS ///////////////////
 
+
+char* chordNames[] = {
+    "C(add9)", "Cmaj9", "D/F#", "Em(add9)", "G(add9)", "Dsus4", "G/B", "Am9", "Bm7",
+    "Cmaj7(#11)", "Dsus2", "Gmaj7/B", "Am7(add11)", "Em9", "B7sus4", "G(add9)", "F#m7b5", "B7",
+    "D(add9)", "Dmaj9", "E/G#", "F#m11", "A(add9)", "Esus4", "A/C#", "Bm9", "C#m7"
+};
+char* waveformsNames[] {
+ "Triangle", "Vosim", "PD Sawtooth", "Wavefolded Sine"
+};
+unsigned char chordIndex = 0;
+unsigned char waveformIndex = 0;
 enum LCD_STATES {LCD_start, UL, UR, BR, BL};
-char upperLeftTxt[] = "Hey Big Allan!\0";
-char upperRightTxt[] = "Great Fun :D\0";
-char bottomRightTxt[] = "WOOW :O\0";
-char bottomLeftTxt[] = "I love CS/120B\0";
-
-unsigned char recievedData = 0;
-
 int LCD_Tick(int state) {
 
-    static unsigned i = 0;
-
     switch(state) {
-        case LCD_start : 
-            //lcd_send_command(LCD_CMD_DISPLAY_CURSOR_NO_BLINK);
-            state = UL; 
-            break;
-        case UL : 
-            if (i < 1) {
-                ++i;
-            } else {
-                state = UR; 
-                lcd_clear();
-                i = 0;
-            } break;   
-        case UR : 
-            if (i < 1) {
-                ++i;
-            } else {
-                state = BR; 
-                lcd_clear();
-                i = 0;
-            } break;
-        case BR : 
-            if (i < 1) {
-                ++i;
-            } else {
-                state = BL; 
-                lcd_clear();
-                i = 0;
-            } break;
         case BL : 
-            if (i < 1) {
-                ++i;
-            } else {
-                state = UL; 
-                lcd_clear();
-                i = 0;
-            } break;
-        default: state = UR; 
+            state = BL; 
+            break;
     }
 
     switch(state) {
-        case UL : 
-            lcd_goto_xy(0,0);
-            //lcd_write_str(upperLeftTxt); 
-            lcd_write_character(recievedData);
-
-            break;
-        case UR :
-            lcd_goto_xy(0,3);
-            //lcd_write_str(upperRightTxt);
-            lcd_write_character(recievedData);
-            break;
-        case BR : 
-            lcd_goto_xy(1,8);
-            //lcd_write_str(bottomRightTxt);
-            lcd_write_character(recievedData);
-            break;
         case BL : 
+            lcd_clear();
+            lcd_goto_xy(0,0);
+            lcd_write_str(waveformsNames[waveformIndex]);
             lcd_goto_xy(1,0);
-            //lcd_write_str(bottomLeftTxt);
-            lcd_write_character(recievedData);
+            lcd_write_str(chordNames[chordIndex]);
             break;
+            
     }
 
     return state;
 }
+unsigned char packet = 0;
 enum uartGetStates {s0};
 int uartGET(int state) {
     if (USART_HasReceived()) {
-        recievedData = UDR0;
+        packet = UDR0;
         }    
+
+        chordIndex = packet & 0x1F;
+        waveformIndex = (packet & 0x60) >> 5;
 
     return state;
 }
@@ -126,16 +85,16 @@ int uartGET(int state) {
 const char NUM_TASKS = 2;
 task tasks[] = {
     {
-        .state = LCD_start,
-        .period  = 1000,
-        .elapsedTime = 1000,
-        .TickFct  = &LCD_Tick,
-    }, {
         .state = s0,
-        .period = 1000,
-        .elapsedTime = 1000,
+        .period = 100,
+        .elapsedTime = 100,
         .TickFct = &uartGET
-    }
+    },{
+        .state = BL,
+        .period  = 100,
+        .elapsedTime = 100,
+        .TickFct  = &LCD_Tick,
+    } 
 };
 
 

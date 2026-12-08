@@ -25,7 +25,8 @@ unsigned char GCD_PERIOD = 1;
 #define CHANNEL_4 4
 uint8_t low, high; // for ADC_read
 unsigned short xRead = 0, yRead = 0;
-unsigned stepSize1 = 0, stepSize2 = 0, stepSize3 = 0, stepSize4 = 0;
+unsigned short stepSize1 = 0, stepSize2 = 0, stepSize3 = 0, stepSize4 = 0;
+unsigned char index = 0;
 enum JOYSTICK_STATES {rm};
 int joystickTick(int state);
 
@@ -34,7 +35,13 @@ unsigned char enable = 0;
 enum BUTTON_STATES {s0, s1, s2, s3};
 int buttonTick(int state);
 
-unsigned char* LUT = pdSawLUT;
+
+#define SWITCH1 (PINB & 0x10)
+#define SWITCH2 (PINB & 0x20)
+unsigned char* LUT = vosimLUT;
+enum MUX_STATES {mux}; 
+int lookUpMUX(int state);
+
 unsigned short count1, count2, count3, count4 = 0;
 unsigned char signal = 0;
 enum DDS_STATES {dds};
@@ -50,13 +57,18 @@ int setSelectTick(int state);
 enum UART_SEND_STATES {send};
 int uartSend(int state); 
 
-const unsigned char NUM_TASKS = 5;
+const unsigned char NUM_TASKS = 6;
 task tasks[NUM_TASKS] = {
   {
     .state = set1,
     .period = 4000,
     .elapsedTime = 4000,
     .TickFct = & setSelectTick
+  },{
+    .state = mux,
+    .period = 4000,
+    .elapsedTime = 4000,
+    .TickFct = &lookUpMUX
   },{
     .state = dds,
     .period = 1,
@@ -74,8 +86,8 @@ task tasks[NUM_TASKS] = {
     .TickFct = &buttonTick
   },{
     .state = send,
-    .period = 20000,
-    .elapsedTime = 20000,
+    .period = 4000,
+    .elapsedTime = 4000,
     .TickFct = &uartSend
   }
 };
@@ -95,8 +107,8 @@ void TimerISR() {
 }
 
 void initPorts() {
-  DDRB = 0xFF; // all outputs, will have to changed when I add LUT mux
-  PORTB = 0x00;
+  DDRB = 0x0F; // all outputs, will have to changed when I add LUT mux
+  PORTB = 0xF0;
 
   DDRC = 0x00; // all inputs
   PORTC = 0xFF;
@@ -189,64 +201,42 @@ int joystickTick(int state) {
 
   if (yRead >= 682) {
     if (xRead >= 682) {
-      stepSize1 = tuningWordOneLUT[1 + offset];
-      stepSize2 = tuningWordTwoLUT[1+ offset];
-      stepSize3 = tuningWordThreeLUT[1+ offset];
-      stepSize4 = tuningWordFourLUT[1+ offset];
+      index = 1;
     }
     else if (682 > xRead && xRead >= 341) {
-      stepSize1 = tuningWordOneLUT[2+ offset];
-      stepSize2 = tuningWordTwoLUT[2+ offset];
-      stepSize3 = tuningWordThreeLUT[2+ offset];
-      stepSize4 = tuningWordFourLUT[2+ offset];
+      index = 2;
     } 
     else if (341 > xRead){
-      stepSize1 = tuningWordOneLUT[3+ offset];
-      stepSize2 = tuningWordTwoLUT[3+ offset];
-      stepSize3 = tuningWordThreeLUT[3+ offset];
-      stepSize4 = tuningWordFourLUT[3+ offset];
+      index = 3;
     } 
   }
   else if (682 > yRead && yRead >= 341) {
     if (xRead >= 682) {
-      stepSize1 = tuningWordOneLUT[8+ offset];
-      stepSize2 = tuningWordTwoLUT[8+ offset];
-      stepSize3 = tuningWordThreeLUT[8+ offset];
-      stepSize4 = tuningWordFourLUT[8+ offset];
+      index = 8;
     }
     else if (682 > xRead && xRead >= 341) {
-      stepSize1 = tuningWordOneLUT[0+ offset];
-      stepSize2 = tuningWordTwoLUT[0+ offset];
-      stepSize3 = tuningWordThreeLUT[0+ offset];
-      stepSize4 = tuningWordFourLUT[0+ offset];
+      index = 0;
     } 
     else if (341 > xRead){
-      stepSize1 = tuningWordOneLUT[4+ offset];
-      stepSize2 = tuningWordTwoLUT[4+ offset];
-      stepSize3 = tuningWordThreeLUT[4+ offset];
-      stepSize4 = tuningWordFourLUT[4+ offset];
+      index = 4;
     }
   } 
   else if (341 > yRead){
     if (xRead >= 682) {
-      stepSize1 = tuningWordOneLUT[7+ offset];
-      stepSize2 = tuningWordTwoLUT[7+ offset];
-      stepSize3 = tuningWordThreeLUT[7+ offset];
-      stepSize4 = tuningWordFourLUT[7+ offset];
+      index = 7;
     }
     else if (682 > xRead && xRead >= 341) {
-      stepSize1 = tuningWordOneLUT[6+ offset];
-      stepSize2 = tuningWordTwoLUT[6+ offset];
-      stepSize3 = tuningWordThreeLUT[6+ offset];
-      stepSize4 = tuningWordFourLUT[6+ offset];
+      index = 6;
     } 
     else if (341 > xRead){
-      stepSize1 = tuningWordOneLUT[5+ offset];
-      stepSize2 = tuningWordTwoLUT[5+ offset];
-      stepSize3 = tuningWordThreeLUT[5+ offset];
-      stepSize4 = tuningWordFourLUT[5+ offset];
+      index = 5;
     }
   }
+
+  stepSize1 = tuningWordOneLUT[index + offset];
+  stepSize2 = tuningWordTwoLUT[index + offset];
+  stepSize3 = tuningWordThreeLUT[index + offset];
+  stepSize4 = tuningWordFourLUT[index + offset];
 
   return state;
 }
@@ -345,13 +335,38 @@ int buttonTick(int state) {
   return state;
 }
 
+int lookUpMUX(int state) {
+
+  switch(state) {
+    case mux : break;
+  }
+
+  switch(state) {
+    case mux : 
+      if (!SWITCH1 && !SWITCH2) {
+        LUT = triangleLUT;
+      } else if (!SWITCH1 && SWITCH2) {
+        LUT = pdSawLUT;
+      } else if (SWITCH1 && !SWITCH2) {
+        LUT = vosimLUT;
+      } else if (SWITCH1 && SWITCH2) {
+        LUT = wavefoldLUT;
+      }
+  }
+
+  return state;
+}
+
 int uartSend(int state) {
 
-  static unsigned char i = 0;
+  static unsigned char packet = 0;
+  packet = index + offset;
+  packet = packet | (SWITCH1 << 1) | (SWITCH2  << 1) | (enable << 7);
+
 
   if (USART_IsSendReady()) {
-    UDR0 = i;
-    ++i;
+    UDR0 = packet;
+    
   }
 
   return state;

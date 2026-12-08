@@ -111,7 +111,6 @@ unsigned char wavefoldLUT[] = {
     128, 128, 128, 128, 128, 128, 128, 128
 };
 
-#include <stdint.h>
 
 // 256-sample VOSIM vocal formant LUT (unsigned 8-bit PCM, 0..255, DC center = 128)
 // 6 decaying sin^2 pulses (indices 0..191) + silent tail (indices 192..255), DC-centered
