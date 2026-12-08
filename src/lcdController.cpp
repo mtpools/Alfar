@@ -42,17 +42,18 @@ char* waveformsNames[] {
 };
 unsigned char chordIndex = 0;
 unsigned char waveformIndex = 0;
-enum LCD_STATES {LCD_start, UL, UR, BR, BL};
+unsigned char enable = 0; // will need to remember to init as off
+enum LCD_STATES {on, off};
 int LCD_Tick(int state) {
 
     switch(state) {
-        case BL : 
-            state = BL; 
+        case on : 
+            state = on; 
             break;
     }
 
     switch(state) {
-        case BL : 
+        case on : 
             lcd_clear();
             lcd_goto_xy(0,0);
             lcd_write_str(waveformsNames[waveformIndex]);
@@ -64,15 +65,34 @@ int LCD_Tick(int state) {
 
     return state;
 }
+
+#define CHANNEL_6 6
+uint8_t low, high; // for ADC_read
+unsigned short duration = 0;
 unsigned char packet = 0;
-enum uartGetStates {s0};
-int uartGET(int state) {
+enum UART_STATES {s0};
+int uartTick(int state) {
     if (USART_HasReceived()) {
         packet = UDR0;
         }    
 
         chordIndex = packet & 0x1F;
         waveformIndex = (packet & 0x60) >> 5;
+        enable = (packet & 0x80);
+
+    // analog_read()
+    ADMUX  = (ADMUX & 0xF8) | (CHANNEL_6 & 7);
+    ADCSRA |= 1 << ADSC ;
+    while((ADCSRA >> ADSC)&0x01){}
+
+    low  = ADCL;
+    high = ADCH;
+
+    duration = high; // we only want the top 8
+    
+    if (USART_IsSendReady()) {
+    UDR0 = duration;
+    }
 
     return state;
 }
@@ -88,9 +108,9 @@ task tasks[] = {
         .state = s0,
         .period = 100,
         .elapsedTime = 100,
-        .TickFct = &uartGET
+        .TickFct = &uartTick
     },{
-        .state = BL,
+        .state = on,
         .period  = 100,
         .elapsedTime = 100,
         .TickFct  = &LCD_Tick,
@@ -115,18 +135,21 @@ int main(void) {
     // ports
     DDRB = 0xFF;
     PORTB = 0x00;
-    DDRC = 0xFF;
-    PORTC = 0x00;
+    DDRC = 0xBF;
+    PORTC = 0x40;
     DDRD = 0xFF;
     PORTD = 0x00;
     
+    lcd_init();
+    initUSART();
+
+    ADC_init();
 
     // init
     TimerSet(GCD_PERIOD);
     TimerOn();
 
-    lcd_init();
-    initUSART();
+   
 
     while(1) {}
 }

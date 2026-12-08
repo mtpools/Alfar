@@ -31,20 +31,29 @@ enum JOYSTICK_STATES {rm};
 int joystickTick(int state);
 
 #define BUTTON (PINC & 0x08)
-unsigned char enable = 0;
+unsigned char enableDDS = 0;
 enum BUTTON_STATES {s0, s1, s2, s3};
-int buttonTick(int state);
-
+int JoyStickButtonTIck(int state);
 
 #define SWITCH1 (PINB & 0x10)
 #define SWITCH2 (PINB & 0x20)
-unsigned char* LUT = vosimLUT;
+unsigned char* LUT = triangleLUT;
 enum MUX_STATES {mux}; 
 int lookUpMUX(int state);
 
+#define MODE_BUTTON (PINB & 0x20)
+unsigned char sequencerEnable = 0;
+enum MODES {chord, arpeggio}; // not used
+int modeSelectTick(int state);
+
+unsigned short duration = 0; // value comes from other microcontroler
+enum BEATS {beat1, beat2, beat3, beat4} beat;
+int sequencerTick(int state);
+
 unsigned short count1, count2, count3, count4 = 0;
 unsigned char signal = 0;
-enum DDS_STATES {dds};
+unsigned short sum = 0;
+enum DDS_STATES {ddsOff, ddsChord, ddsArp};
 int ddsTick(int state);
 
 #define SELECT1 (PINC & 0x01)
@@ -54,8 +63,8 @@ unsigned char offset = 0; // +0 for first set of chords. +9 for second etc.
 enum SET_SELECT_STATES {set1, set2, set3};
 int setSelectTick(int state);
 
-enum UART_SEND_STATES {send};
-int uartSend(int state); 
+enum UART_STATES {send};
+int uartTick(int state); 
 
 const unsigned char NUM_TASKS = 6;
 task tasks[NUM_TASKS] = {
@@ -70,7 +79,7 @@ task tasks[NUM_TASKS] = {
     .elapsedTime = 4000,
     .TickFct = &lookUpMUX
   },{
-    .state = dds,
+    .state = ddsOff,
     .period = 1,
     .elapsedTime = 1,
     .TickFct = &ddsTick
@@ -83,17 +92,17 @@ task tasks[NUM_TASKS] = {
     .state = s0,
     .period = 4000,
     .elapsedTime = 4000,
-    .TickFct = &buttonTick
+    .TickFct = &JoyStickButtonTIck
   },{
     .state = send,
     .period = 4000,
     .elapsedTime = 4000,
-    .TickFct = &uartSend
+    .TickFct = &uartTick
   }
 };
 
 void TimerISR() {
-  PORTB |= (1 << PB3); // instructions start 
+  PORTB |= (1 << PB2); // instructions start 
 
   for (unsigned char i = 0; i < NUM_TASKS; i++) {
         if ( tasks[i].elapsedTime == tasks[i].period) {
@@ -103,7 +112,7 @@ void TimerISR() {
         tasks[i].elapsedTime += GCD_PERIOD;
     } 
 
-  PORTB &= ~(1 << PB3); // instructions end
+  PORTB &= ~(1 << PB2); // instructions end
 }
 
 void initPorts() {
@@ -130,29 +139,180 @@ TimerOn();
 while(1) {}
 }
 
+int modeSelectTick(int state) {
+
+  switch(state) { // transitions
+  case s0 : 
+    if (MODE_BUTTON) {
+      state = s1;
+    } else {
+      state = s0;
+    } break;
+  case s1 : 
+    if (MODE_BUTTON) {
+      state = s1;
+    } else {
+      state = s2;
+    } break;
+  case s2 : 
+    if (MODE_BUTTON) {
+      state = s3;
+    } else {
+      state = s2;
+    } break;
+  case s3 : 
+    if (MODE_BUTTON) {
+      state = s3;
+    } else {
+      state = s0;
+    } break;
+}
+
+switch(state) { // state actions
+  case s0 : 
+    sequencerEnable = 0;
+    break;
+  case s1 : break;
+  case s2 : 
+    sequencerEnable = 1;
+    break;
+  case s3 : break;
+}
+
+return state;
+
+}
+
+int sequencerTick(int state) {
+
+  static unsigned char i = 0;
+
+  switch(state) { // state transitions
+    case beat1:
+      if (!sequencerEnable) {
+        state = beat1;
+        beat = beat1;
+        i = 0;
+      } else if(i < duration) {
+        state = beat1;
+        beat = beat1;
+        ++i;
+      } else if (i >= duration) {
+        state = beat2;
+        beat = beat2;
+        i = 0;
+      } break;
+    case beat2:
+      if (!sequencerEnable) {
+        state = beat1;
+        beat = beat1;
+        i = 0;
+      } else if(i < duration) {
+        state = beat2;
+        beat = beat2;
+        ++i;
+      } else if (i >= duration) {
+        state = beat3;
+        beat = beat3;
+        i = 0;
+      }
+    case beat3:
+      if (!sequencerEnable) {
+        state = beat1;
+        beat = beat1;
+        i = 0;
+      } else if(i < duration) {
+        state = beat3;
+        beat = beat3;
+        ++i;
+      } else if (i >= duration) {
+        state = beat4;
+        beat = beat4;
+        i = 0;
+       }
+    case beat4:
+      if (!sequencerEnable) {
+        state = beat1;
+        beat = beat1;
+        i = 0;
+      } else if(i < duration) {
+        state = beat4;
+        beat = beat4;
+        ++i;
+      } else if (i >= duration) {
+        state = beat1;
+        beat = beat1;
+        i = 0;
+      }
+  }
+
+  switch(state) { // state actions
+    default : break;
+  }
+
+  return state;
+}
+
 int ddsTick(int state) { //direct digital synthesis
-  count1 += stepSize1;  
+
+  count1 += stepSize1; // engine
   count2 += stepSize2;
   count3 += stepSize3;
   count4 += stepSize4;
                     
-  // TODO: Change amount we bit shift by depending on if we have 
-  // three or four notes
-  if (stepSize4) {
-    unsigned short sum = (unsigned short)LUT[count1 >> 8]
-                      + (unsigned short)LUT[count2 >> 8]
-                      + (unsigned short)LUT[count3 >> 8]
-                      + (unsigned short)LUT[count4 >> 8];
-    signal = (unsigned char) ((sum * 64) >> 8) * enable;  
-  } else {
-    unsigned short sum = (unsigned short)LUT[count1 >> 8]
-                      + (unsigned short)LUT[count2 >> 8]
-                      + (unsigned short)LUT[count3 >> 8];
-    signal = (unsigned char) ((sum * 85) >> 8) * enable;
+  switch(state) {
+    case ddsOff:
+      if (!enableDDS) {
+        state = ddsOff;
+      } else if (sequencerEnable) {
+        state = ddsArp;
+      } else {
+        state = ddsChord;
+      } break;
+    case ddsChord : 
+      if (!enableDDS) {
+        state = ddsOff;
+      } else if (sequencerEnable) {
+        state = ddsArp;
+      } else {
+        state = ddsChord;
+      } break;
+    case ddsArp:
+      if (!enableDDS) {
+        state = ddsOff;
+      } else if (sequencerEnable) {
+        state = ddsArp;
+      } else {
+        state = ddsChord;
+      } break;
   }
 
-  PORTD = (PORTD & 0x03) | (signal << 2);
+  switch(state) {
+    case ddsOff :
+      signal = 0;
+      break;
+    case ddsChord :
+      sum = (unsigned short)LUT[count1 >> 8]
+                         + (unsigned short)LUT[count2 >> 8]
+                         + (unsigned short)LUT[count3 >> 8]
+                         + (unsigned short)LUT[count4 >> 8];
+      signal = (unsigned char) ((sum * 64) >> 8); 
+      break;
+    case ddsArp :
+      if (beat == beat1) {
+        signal = LUT[count1 >> 8];
+      } else if (beat == beat2) {
+        signal = LUT[count2 >> 8];
+      } else if ( beat == beat3) {
+        signal = LUT[count3 >> 8];
+      } else if (beat == beat4) {
+        signal = LUT[count4 >> 8];
+      }break;
+  }
+
+  PORTD = (PORTD & 0x03) | (signal << 2); // waveform on pins
   PORTB = (PORTB & 0xFC) | (signal >> 6);
+
   return state;
 }
 
@@ -292,7 +452,7 @@ int setSelectTick(int state) {
   return state;
 }
 
-int buttonTick(int state) {
+int JoyStickButtonTIck(int state) {
 
   switch(state) { // transitions
     case s0 : 
@@ -323,11 +483,11 @@ int buttonTick(int state) {
 
   switch(state) { // state actions
     case s0 : 
-      enable = 0;
+      enableDDS = 0;
       break;
     case s1 : break;
     case s2 : 
-      enable = 1;
+      enableDDS = 1;
       break;
     case s3 : break;
   }
@@ -357,17 +517,26 @@ int lookUpMUX(int state) {
   return state;
 }
 
-int uartSend(int state) {
+int uartTick(int state) {
 
   static unsigned char packet = 0;
   packet = index + offset;
-  packet = packet | (SWITCH1 << 1) | (SWITCH2  << 1) | (enable << 7);
+  packet = packet | (SWITCH1 << 1) | (SWITCH2  << 1) | (enableDDS << 7);
 
 
   if (USART_IsSendReady()) {
     UDR0 = packet;
-    
+
   }
+
+  if (USART_HasReceived()) {
+        duration = UDR0;
+    }   
+
+    duration = duration * 80; // sequencer has 1 ms period, so
+                              // if duration is max 255, but we want the 
+                              // sequencer to be able to hold notes up to
+                              // ~ one second
 
   return state;
 }
