@@ -33,26 +33,45 @@ const unsigned short GCD_PERIOD = 100;
 
 
 char* chordNames[] = {
-    "C(add9)", "Cmaj9", "D/F#", "Em(add9)", "G(add9)", "Dsus4", "G/B", "Am9", "Bm7",
-    "Cmaj7(#11)", "Dsus2", "Gmaj7/B", "Am7(add11)", "Em9", "B7sus4", "G(add9)", "F#m7b5", "B7",
-    "D(add9)", "Dmaj9", "E/G#", "F#m11", "A(add9)", "Esus4", "A/C#", "Bm9", "C#m7"
+    "Cmaj7", "C(add9)", "D(add9)", "Am9", "Em(add9)", "Bm7", "G(add9)", "Dsus4",
+    "B7", "Abmaj7", "Ab(add9)", "Bb/D", "Cm(add9)", "Eb(add9)", "Bbsus4", "Eb/G",
+    "Fm9", "G7", "Dmaj7", "D(add9)", "E/G#", "F#m(add9)", "A(add9)", "Esus4", "A/C#",
+    "Bm9", "C#m7"
 };
-char* waveformsNames[] {
+char* waveformsNames[] = {
  "Triangle", "Vosim", "PD Sawtooth", "Wavefolded Sine"
 };
 unsigned char chordIndex = 0;
 unsigned char waveformIndex = 0;
 unsigned char enable = 0; // will need to remember to init as off
+char msg1[] = "Press Joystick";
+char msg2[] =  "to Start!";
 enum LCD_STATES {on, off};
 int LCD_Tick(int state) {
 
     switch(state) {
+        case off : 
+            if (enable) {
+                state = on;
+            } else {
+                state = off;
+            } break;
         case on : 
-            state = on; 
-            break;
+            if (enable) {
+                state = on;
+            } else {
+                state = off;
+                lcd_clear();
+            } break;
     }
 
     switch(state) {
+        case off:
+            lcd_goto_xy(0,0);
+            lcd_write_str(msg1);
+            lcd_goto_xy(1,0);
+            lcd_write_str(msg2);
+            break;
         case on : 
             lcd_clear();
             lcd_goto_xy(0,0);
